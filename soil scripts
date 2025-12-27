@@ -1,0 +1,325 @@
+-- SERVICES
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local StarterGui = game:GetService("StarterGui")
+local player = Players.LocalPlayer
+
+-- CHARACTER HELPERS
+local function getChar() return player.Character or player.CharacterAdded:Wait() end
+local function getHRP() return getChar():WaitForChild("HumanoidRootPart") end
+local function getHum() return getChar():WaitForChild("Humanoid") end
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "LiteHub"
+
+local function setupGui()
+	if not gui.Parent then
+		gui.Parent = player:WaitForChild("PlayerGui")
+	end
+end
+
+setupGui()
+player.CharacterAdded:Connect(function() task.wait(0.1) setupGui() end)
+
+-- MAIN FRAME
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 360, 0, 420)
+frame.Position = UDim2.new(0.5, -180, 0.5, -210)
+frame.BackgroundColor3 = Color3.fromRGB(128,0,255)
+frame.BackgroundTransparency = 0.5
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0,14)
+
+-- LOGO & TITLE (BIGGER + CENTERED)
+local logo = Instance.new("ImageLabel", frame)
+logo.Size = UDim2.new(0,80,0,80) -- bigger logo
+logo.Position = UDim2.new(0,10,0,10)
+logo.BackgroundTransparency = 1
+logo.Image = "rbxassetid://116386913489331"
+logo.ScaleType = Enum.ScaleType.Fit
+logo.ClipsDescendants = true
+local logoScale = Instance.new("UIScale", logo)
+logoScale.Scale = UserInputService.TouchEnabled and 1.3 or 1
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1, -100, 0, 50) -- leave space for bigger logo
+title.Position = UDim2.new(0,100,0,25) -- vertically centered with logo
+title.BackgroundTransparency = 1
+title.Text = "Soil Scripts"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 28 -- slightly larger
+title.TextColor3 = Color3.new(1,1,1)
+title.TextXAlignment = Enum.TextXAlignment.Left
+local titleScale = Instance.new("UIScale", title)
+titleScale.Scale = UserInputService.TouchEnabled and 1.1 or 1
+
+-- DRAG
+do
+	local dragging, start, pos
+	frame.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = true
+			start = i.Position
+			pos = frame.Position
+		end
+	end)
+	frame.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
+	end)
+	UserInputService.InputChanged:Connect(function(i)
+		if dragging and i.UserInputType==Enum.UserInputType.MouseMovement then
+			local d=i.Position-start
+			frame.Position=UDim2.new(pos.X.Scale,pos.X.Offset+d.X,pos.Y.Scale,pos.Y.Offset+d.Y)
+		end
+	end)
+end
+
+-- TAB BAR
+local tabBar = Instance.new("Frame", frame)
+tabBar.Size = UDim2.new(1,-20,0,36)
+tabBar.Position = UDim2.new(0,10,0,100) -- shifted down for bigger logo
+tabBar.BackgroundTransparency = 1
+local tabLayout = Instance.new("UIListLayout", tabBar)
+tabLayout.FillDirection = Enum.FillDirection.Horizontal
+tabLayout.Padding = UDim.new(0,6)
+
+local pages = Instance.new("Frame", frame)
+pages.Size = UDim2.new(1,-20,1,-150)
+pages.Position = UDim2.new(0,10,0,150)
+pages.BackgroundTransparency = 1
+local tabPages = {}
+
+-- CREATE PAGES
+local function createPage(name)
+	local p = Instance.new("ScrollingFrame", pages)
+	p.Size = UDim2.new(1,0,1,0)
+	p.Visible = false
+	p.BackgroundTransparency = 1
+	p.ScrollBarThickness = 0
+	p.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	local layout = Instance.new("UIListLayout", p)
+	layout.Padding = UDim.new(0,10)
+	layout.FillDirection = Enum.FillDirection.Vertical
+	tabPages[name] = p
+	return p
+end
+
+-- CREATE TAB BUTTONS
+local function createTab(name)
+	local b = Instance.new("TextButton", tabBar)
+	b.Size = UDim2.new(0,100,1,0)
+	b.Text = name
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 14
+	b.TextColor3 = Color3.new(1,1,1)
+	b.BackgroundColor3 = Color3.fromRGB(40,40,40)
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0,6)
+	b.MouseButton1Click:Connect(function()
+		for _,p in pairs(tabPages) do p.Visible = false end
+		tabPages[name].Visible = true
+	end)
+	return b
+end
+
+-- BUTTON CREATOR (neon)
+local function neonButton(parent,text,c1,c2)
+	local bFrame = Instance.new("Frame", parent)
+	bFrame.Size = UDim2.new(1,0,0,40)
+	bFrame.BackgroundColor3 = Color3.fromRGB(15,15,15)
+	local g = Instance.new("UIGradient", bFrame)
+	g.Color = ColorSequence.new(c1,c2)
+	Instance.new("UICorner", bFrame).CornerRadius = UDim.new(0,12)
+
+	local b = Instance.new("TextButton", bFrame)
+	b.Size = UDim2.new(1,0,1,0)
+	b.BackgroundTransparency = 1
+	b.Text = text
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 16
+	b.TextColor3 = Color3.new(1,1,1)
+	b.TextStrokeTransparency = 1
+	return b
+end
+
+-- CREATE TABS
+local TP = createPage("TP")
+local Move = createPage("Move")
+local Misc = createPage("Misc")
+createTab("TP")
+createTab("Move")
+createTab("Misc")
+
+-- DEFAULT PAGE
+for _,p in pairs(tabPages) do p.Visible = false end
+TP.Visible = true
+
+-- TP TAB
+local tpDist = 15
+local fwd = neonButton(TP,"➜ FORWARD TP",Color3.fromRGB(0,170,255),Color3.fromRGB(0,255,200))
+fwd.MouseButton1Click:Connect(function() getHRP().CFrame += getHRP().CFrame.LookVector * tpDist end)
+
+local back = neonButton(TP,"⬅ BACK TP",Color3.fromRGB(255,80,80),Color3.fromRGB(255,150,80))
+back.MouseButton1Click:Connect(function() getHRP().CFrame -= getHRP().CFrame.LookVector * tpDist end)
+
+local sliderLabel = Instance.new("TextLabel", TP)
+sliderLabel.Size = UDim2.new(1,0,0,20)
+sliderLabel.Position = UDim2.new(0,0,0,110)
+sliderLabel.BackgroundTransparency = 1
+sliderLabel.Text = "Distance: 15"
+sliderLabel.Font = Enum.Font.Gotham
+sliderLabel.TextSize = 14
+sliderLabel.TextColor3 = Color3.new(1,1,1)
+
+local sliderBar = Instance.new("Frame", TP)
+sliderBar.Size = UDim2.new(1,-40,0,12)
+sliderBar.Position = UDim2.new(0,20,0,135)
+sliderBar.BackgroundColor3 = Color3.fromRGB(40,40,40)
+Instance.new("UICorner", sliderBar).CornerRadius = UDim.new(1,0)
+
+local sliderFill = Instance.new("Frame", sliderBar)
+sliderFill.Size = UDim2.new(0.3,0,1,0)
+sliderFill.BackgroundColor3 = Color3.fromRGB(0,255,200)
+Instance.new("UICorner", sliderFill).CornerRadius = UDim.new(1,0)
+
+local sliding = false
+local targetPercent = 0.3
+sliderFill.Size = UDim2.new(targetPercent,0,1,0)
+
+RunService.RenderStepped:Connect(function(delta)
+	local current = sliderFill.Size.X.Scale
+	local diff = targetPercent - current
+	sliderFill.Size = UDim2.new(current + diff * math.min(delta*15,1), 0, 1, 0)
+end)
+
+sliderBar.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 then sliding = true end
+end)
+UserInputService.InputEnded:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 then sliding = false end
+end)
+UserInputService.InputChanged:Connect(function(i)
+	if sliding and i.UserInputType==Enum.UserInputType.MouseMovement then
+		targetPercent = math.clamp((i.Position.X - sliderBar.AbsolutePosition.X)/sliderBar.AbsoluteSize.X,0,1)
+		tpDist = math.floor(5 + 45 * targetPercent)
+		sliderLabel.Text = "Distance: "..tpDist
+	end
+end)
+
+local tweenBtn = neonButton(TP,"🌀 TWEEN TP",Color3.fromRGB(180,0,255),Color3.fromRGB(255,0,255))
+tweenBtn.MouseButton1Click:Connect(function()
+	local hrp = getHRP()
+	local goal = hrp.CFrame + hrp.CFrame.LookVector * tpDist
+	TweenService:Create(hrp, TweenInfo.new(0.5, Enum.EasingStyle.Quad), {CFrame = goal}):Play()
+end)
+
+-- MOVE TAB
+local speedLabel = Instance.new("TextLabel", Move)
+speedLabel.Size = UDim2.new(1,0,0,20)
+speedLabel.Position = UDim2.new(0,0,0,10)
+speedLabel.Text = "Enter Speed (26-250):"
+speedLabel.Font = Enum.Font.Gotham
+speedLabel.TextSize = 14
+speedLabel.TextColor3 = Color3.new(1,1,1)
+speedLabel.BackgroundTransparency = 1
+
+local speedInput = Instance.new("TextBox", Move)
+speedInput.Size = UDim2.new(1,0,0,30)
+speedInput.Position = UDim2.new(0,0,0,35)
+speedInput.Text = "50"
+speedInput.PlaceholderText = "26-250"
+speedInput.Font = Enum.Font.GothamBold
+speedInput.TextSize = 16
+speedInput.TextColor3 = Color3.new(1,1,1)
+speedInput.BackgroundColor3 = Color3.fromRGB(30,30,30)
+Instance.new("UICorner", speedInput).CornerRadius = UDim.new(0,6)
+speedInput.ClearTextOnFocus = false
+
+local smoothSpeed = 50
+local hum = getHum()
+RunService.RenderStepped:Connect(function()
+	if hum then hum.WalkSpeed = smoothSpeed end
+end)
+
+local applySpeed = neonButton(Move,"✅ APPLY SPEED",Color3.fromRGB(0,255,150),Color3.fromRGB(0,200,255))
+applySpeed.MouseButton1Click:Connect(function()
+	local val = tonumber(speedInput.Text)
+	if val and val >= 26 and val <= 250 then
+		smoothSpeed = val
+		StarterGui:SetCore("SendNotification",{Title="Speed Set",Text="WalkSpeed set to "..val,Duration=2})
+	else
+		StarterGui:SetCore("SendNotification",{Title="Invalid Speed",Text="Enter a number between 26 and 250!",Duration=2})
+	end
+end)
+
+-- NOCLIP
+local noclipTool = nil
+local noclipEnabled = false
+local noclipConnection
+
+local function notify(msg)
+	StarterGui:SetCore("SendNotification", {Title="Notification", Text=msg, Duration=3})
+end
+
+local function toggleNoclip()
+	noclipEnabled = not noclipEnabled
+	if noclipEnabled then
+		noclipConnection = RunService.Stepped:Connect(function()
+			for _, part in pairs(getChar():GetDescendants()) do
+				if part:IsA("BasePart") then part.CanCollide = false end
+			end
+		end)
+		notify("Noclip Enabled")
+	else
+		if noclipConnection then noclipConnection:Disconnect() end
+		for _, part in pairs(getChar():GetDescendants()) do
+			if part:IsA("BasePart") then part.CanCollide = true end
+		end
+		notify("Noclip Disabled")
+	end
+end
+
+local function createNoclipTool()
+	local tool = Instance.new("Tool")
+	tool.Name = "Noclip"
+	tool.RequiresHandle = false
+	tool.CanBeDropped = false
+	tool.Parent = player:WaitForChild("Backpack")
+	tool.Activated:Connect(toggleNoclip)
+	noclipTool = tool
+end
+
+if player.Character then createNoclipTool() end
+player.CharacterAdded:Connect(function() task.wait(0.1) createNoclipTool() end)
+
+local noclipBtn = neonButton(Move,"👻 NOCLIP",Color3.fromRGB(0,255,150),Color3.fromRGB(0,200,255))
+noclipBtn.MouseButton1Click:Connect(function()
+	if noclipTool then noclipTool:Activate() end
+end)
+
+-- MISC TAB
+local semiTransparentBtn = neonButton(Misc,"🔮 Semi-Transparent",Color3.fromRGB(50,150,255),Color3.fromRGB(100,200,255))
+semiTransparentBtn.MouseButton1Click:Connect(function()
+	local function makeDescendantsSemiTransparent(obj)
+		if not obj then return end
+		if obj:IsA("BasePart") then obj.LocalTransparencyModifier = 0.5 end
+		for _, d in ipairs(obj:GetDescendants()) do
+			if d:IsA("BasePart") then d.LocalTransparencyModifier = 0.5 end
+		end
+	end
+	local targetNames = {["Side 1"]=true,["Side 2"]=true,["Side 3"]=true,["structure base home"]=true}
+	local plots = workspace:WaitForChild("Plots")
+	for _, plot in ipairs(plots:GetChildren()) do
+		local decs = plot:FindFirstChild("Decorations")
+		if decs then
+			for _, item in ipairs(decs:GetChildren()) do
+				if targetNames[item.Name] then makeDescendantsSemiTransparent(item) end
+			end
+		end
+	end
+	print("Semi-transparency applied!")
+end)
+
+-- MOBILE SCALE
+Instance.new("UIScale", frame).Scale = UserInputService.TouchEnabled and 1.1 or 1
